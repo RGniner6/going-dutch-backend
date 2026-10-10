@@ -1,8 +1,17 @@
 import { GoogleGenAI, Type } from "@google/genai"
+import { classifyAdditionalCosts } from "./additionalCostClassifier"
 import {
   ReceiptAnalysisResult,
   ReceiptAnalysisResultSchema,
+  ReceiptCostExtractionSchema,
 } from "../types/receipt"
+import { z } from "zod"
+
+const ReceiptExtractionSchema = ReceiptAnalysisResultSchema.omit({
+  additionalCosts: true,
+}).extend({
+  additionalCosts: z.array(ReceiptCostExtractionSchema).optional(),
+})
 
 const receiptResponseSchema = {
   type: Type.OBJECT,
@@ -26,9 +35,8 @@ const receiptResponseSchema = {
         properties: {
           name: { type: Type.STRING },
           amount: { type: Type.NUMBER },
-          additionalCost: { type: Type.BOOLEAN },
         },
-        required: ["name", "amount", "additionalCost"],
+        required: ["name", "amount"],
       },
     },
     totalPrice: { type: Type.NUMBER },
@@ -39,7 +47,7 @@ const receiptResponseSchema = {
   required: ["items", "totalPrice", "currency"],
 }
 
-const receiptPrompt = `Read the receipt image and extract each item with its name, quantity, and unit price; the final total; currency code and symbol; and any tax, tip, service charge, or surcharge. Mark each additional cost as additional when it is charged on top of item prices. If the image is not a readable receipt, return empty items, totalPrice 0, USD currency, and a brief errorText. Use non-negative numbers and standard three-letter currency codes.`
+const receiptPrompt = `Read the receipt image and extract each item with its name, quantity, and unit price; the final total; currency code and symbol; and any tax, tip, service charge, or surcharge with its amount. If the image is not a readable receipt, return empty items, totalPrice 0, USD currency, and a brief errorText. Use non-negative numbers and standard three-letter currency codes.`
 
 export class ReceiptProcessor {
   constructor(
@@ -79,9 +87,22 @@ export class ReceiptProcessor {
           throw new Error("Gemini returned an empty response")
         }
 
-        const result = ReceiptAnalysisResultSchema.parse(
+        const extraction = ReceiptExtractionSchema.parse(
           JSON.parse(response.text),
         )
+        const extractedCosts = extraction.additionalCosts || []
+        const classifications = classifyAdditionalCosts(
+          extraction.items,
+          extraction.totalPrice,
+          extractedCosts,
+        )
+        const result = ReceiptAnalysisResultSchema.parse({
+          ...extraction,
+          additionalCosts: extractedCosts.map((cost, index) => ({
+            ...cost,
+            additionalCost: classifications[index],
+          })),
+        })
         this.validateBusinessLogic(result)
         return result
       } catch (validationError) {
@@ -112,7 +133,11 @@ export class ReceiptProcessor {
   }
 
   private validateBusinessLogic(result: ReceiptAnalysisResult): void {
-    if (!result.errorText && result.items.length > 0) {
+    const costsAreClassified = (result.additionalCosts || []).every(
+      (cost) => cost.additionalCost !== null,
+    )
+
+    if (!result.errorText && result.items.length > 0 && costsAreClassified) {
       const itemsTotal = result.items.reduce(
         (sum, item) => sum + item.price * item.quantity,
         0,

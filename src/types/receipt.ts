@@ -12,9 +12,14 @@ export const AdditionalCostSchema = z.object({
   amount: z.number().nonnegative("Additional cost amount cannot be negative"),
   additionalCost: z
     .boolean()
+    .nullable()
     .describe(
-      "Whether this cost is already included in the subtotal (sum of cost of each item) or if it is an additional cost",
+      "True when charged on top of item prices, false when included in item prices, or null when the receipt math cannot determine this and the user must review it",
     ),
+})
+
+export const ReceiptCostExtractionSchema = AdditionalCostSchema.omit({
+  additionalCost: true,
 })
 
 export const ReceiptAnalysisResultSchema = z.object({
