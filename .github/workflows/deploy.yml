@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - refactor/google-genai-only
   workflow_dispatch:
 
 permissions:
