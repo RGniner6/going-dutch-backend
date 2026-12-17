@@ -55,6 +55,7 @@ export const processImage = async (
 
     // Process image with sharp to optimize and convert to consistent format
     const processedBuffer = await sharp(req.file.buffer)
+      .rotate()
       .resize(2048, 2048, {
         fit: "inside",
         withoutEnlargement: true,
