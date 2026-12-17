@@ -13,10 +13,7 @@ const receiptResponseSchema = zodToJsonSchema(
   { target: "jsonSchema7" },
 )
 
-const receiptPrompt = `Read the receipt carefully, following the printed rows from top to bottom.
-Extract every charged item, including separately priced upgrades or modifiers. Match each price to its own row; do not merge neighbouring rows or invent missing items. For each item return its printed quantity and unit price. If a row shows a quantity and a line total rather than a unit price, divide the line total by the quantity.
-Extract the final total as printed, and extract separately listed tax, tip, service charge, or surcharge as additional costs. Do not include the subtotal, final total, payment details, or explanatory text as items. Do not change printed prices or the printed total to make the arithmetic fit.
-Use the receipt's currency code and symbol; use non-negative numbers and a three-letter currency code. If the image is not a readable receipt, return empty items, totalPrice 0, USD currency, and a brief errorText.`
+const receiptPrompt = `Read the receipt image and extract each item with its name, quantity, and unit price; the final total; currency code and symbol; and any tax, tip, service charge, or surcharge with its amount. If the image is not a readable receipt, return empty items, totalPrice 0, USD currency, and a brief errorText. Use non-negative numbers and standard three-letter currency codes.`
 
 export class ReceiptProcessor {
   constructor(
