@@ -5,7 +5,7 @@ import { ReceiptProcessor } from "./services/receiptProcessor"
 import { ReceiptProcessingResponse } from "./types/receipt"
 import { config, serverConfig, isDevelopment } from "./config"
 
-const app: Application = express()
+export const app: Application = express()
 const port: number = serverConfig.port
 
 // Middleware
@@ -28,7 +28,7 @@ app.use(
         /^https:\/\/.*\.github\.io$/,
       ];
       
-      if (allowedPatterns.some(pattern => pattern.test(origin))) {
+      if (isDevelopment() && allowedPatterns.some(pattern => pattern.test(origin))) {
         return callback(null, true);
       }
       
@@ -114,8 +114,7 @@ app.use((error: Error, req: Request, res: Response, _next: any): void => {
 
   res.status(500).json(errorResponse)
 })
-// app.listen(port)
-app.listen(port, (): void => {
+if (require.main === module) app.listen(port, (): void => {
   console.log(`🚀 API server running at http://localhost:${port}`)
   console.log(
     `📄 Receipt processing endpoint: POST http://localhost:${port}/api/receipt/process`,
