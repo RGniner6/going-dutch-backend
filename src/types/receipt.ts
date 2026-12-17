@@ -39,6 +39,14 @@ export const ReceiptAnalysisResultSchema = z.object({
     ),
 })
 
+// Gemini should extract fee details only; the backend calculates whether each
+// fee is already included in the receipt total.
+export const ReceiptExtractionSchema = ReceiptAnalysisResultSchema.omit({
+  additionalCosts: true,
+}).extend({
+  additionalCosts: z.array(ReceiptCostExtractionSchema).optional(),
+})
+
 export const ReceiptProcessingErrorSchema = z.object({
   error: z.string(),
   message: z.string(),

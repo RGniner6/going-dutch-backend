@@ -1,51 +1,17 @@
-import { GoogleGenAI, Type } from "@google/genai"
+import { GoogleGenAI } from "@google/genai"
 import { classifyAdditionalCosts } from "./additionalCostClassifier"
 import {
   ReceiptAnalysisResult,
   ReceiptAnalysisResultSchema,
-  ReceiptCostExtractionSchema,
+  ReceiptExtractionSchema,
 } from "../types/receipt"
-import { z } from "zod"
+import { zodToJsonSchema } from "zod-to-json-schema"
+import { ZodSchema } from "zod/v3"
 
-const ReceiptExtractionSchema = ReceiptAnalysisResultSchema.omit({
-  additionalCosts: true,
-}).extend({
-  additionalCosts: z.array(ReceiptCostExtractionSchema).optional(),
-})
-
-const receiptResponseSchema = {
-  type: Type.OBJECT,
-  properties: {
-    items: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          name: { type: Type.STRING },
-          quantity: { type: Type.NUMBER },
-          price: { type: Type.NUMBER },
-        },
-        required: ["name", "quantity", "price"],
-      },
-    },
-    additionalCosts: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          name: { type: Type.STRING },
-          amount: { type: Type.NUMBER },
-        },
-        required: ["name", "amount"],
-      },
-    },
-    totalPrice: { type: Type.NUMBER },
-    currency: { type: Type.STRING },
-    currencySymbol: { type: Type.STRING },
-    errorText: { type: Type.STRING },
-  },
-  required: ["items", "totalPrice", "currency"],
-}
+const receiptResponseSchema = zodToJsonSchema(
+  ReceiptExtractionSchema as unknown as ZodSchema<unknown>,
+  { target: "jsonSchema7" },
+)
 
 const receiptPrompt = `Read the receipt image and extract each item with its name, quantity, and unit price; the final total; currency code and symbol; and any tax, tip, service charge, or surcharge with its amount. If the image is not a readable receipt, return empty items, totalPrice 0, USD currency, and a brief errorText. Use non-negative numbers and standard three-letter currency codes.`
 

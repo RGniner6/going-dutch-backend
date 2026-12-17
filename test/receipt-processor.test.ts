@@ -1,5 +1,7 @@
 import { GoogleGenAI } from "@google/genai"
+import { zodToJsonSchema } from "zod-to-json-schema"
 import { ReceiptProcessor } from "../src/services/receiptProcessor"
+import { ReceiptExtractionSchema } from "../src/types/receipt"
 
 test("sends receipt images to Gemini and validates its structured response", async () => {
   const receipt = {
@@ -69,6 +71,9 @@ test("classifies fees locally without requesting inclusion judgments from Gemini
     { name: "Service fee", amount: 4, additionalCost: false },
   ])
   const request = generateContent.mock.calls[0][0]
+  expect(request.config.responseJsonSchema).toEqual(
+    zodToJsonSchema(ReceiptExtractionSchema as any, { target: "jsonSchema7" }),
+  )
   expect(
     request.config.responseJsonSchema.properties.additionalCosts.items.properties,
   ).not.toHaveProperty("additionalCost")
