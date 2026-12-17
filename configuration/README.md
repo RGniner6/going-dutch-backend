@@ -26,14 +26,9 @@ This folder contains all configuration files for the application.
 
 ## Environment Variables
 
-### Required for the default Gemini provider
+### Required
 
 - `GEMINI_API_KEY` - Your Google Gemini API key
-
-### Optional
-
-- `PROVIDER` - `google` (default) or `openai`
-- `OPEN_AI_API_KEY` - Required only when `PROVIDER=openai`
 
 ### Optional (with defaults)
 

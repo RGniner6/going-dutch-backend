@@ -14,10 +14,7 @@ const ConfigSchema = z.object({
   port: z.coerce.number().default(3000),
   nodeEnv: z.enum(["development", "production", "test"]).default("development"),
 
-  provider: z.enum(["google", "openai"]).default("google"),
-  // Only the selected provider's key is required (validated below).
   geminiApiKey: z.string().default(""),
-  openAiApiKey: z.string().default(""),
 
   // Logging Configuration
   logLevel: z.enum(["error", "warn", "info", "debug"]).default("info"),
@@ -45,19 +42,11 @@ const ConfigSchema = z.object({
   receiptProcessingTimeout: z.coerce.number().default(30000), // 30 seconds
   receiptProcessingRetries: z.coerce.number().default(3),
 }).superRefine((config, context) => {
-  if (config.provider === "google" && !config.geminiApiKey) {
+  if (!config.geminiApiKey) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["geminiApiKey"],
-      message: "GEMINI_API_KEY is required when PROVIDER=google",
-    })
-  }
-
-  if (config.provider === "openai" && !config.openAiApiKey) {
-    context.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["openAiApiKey"],
-      message: "OPEN_AI_API_KEY is required when PROVIDER=openai",
+      message: "GEMINI_API_KEY is required",
     })
   }
 })
@@ -68,9 +57,7 @@ export const config = (() => {
     return ConfigSchema.parse({
       port: process.env.PORT,
       nodeEnv: process.env.NODE_ENV,
-      provider: process.env.PROVIDER,
       geminiApiKey: process.env.GEMINI_API_KEY,
-      openAiApiKey: process.env.OPEN_AI_API_KEY,
       logLevel: process.env.LOG_LEVEL,
       maxFileSize: process.env.MAX_FILE_SIZE,
       allowedImageTypes: process.env.ALLOWED_IMAGE_TYPES,
@@ -99,14 +86,6 @@ export const serverConfig = {
   corsOrigins: config.corsOrigins.split(",").map((origin) => origin.trim()),
 } as const
 
-export const llmConfig = {
-  provider: config.provider,
-  geminiApiKey: config.geminiApiKey,
-  openAiApiKey: config.openAiApiKey,
-  timeout: config.receiptProcessingTimeout,
-  retries: config.receiptProcessingRetries,
-} as const
-
 export const imageConfig = {
   maxFileSize: config.maxFileSize,
   allowedTypes: config.allowedImageTypes.split(","),
@@ -129,7 +108,6 @@ export const isTest = () => config.nodeEnv === "test"
 // Type exports
 export type Config = z.infer<typeof ConfigSchema>
 export type ServerConfig = typeof serverConfig
-export type LLMConfig = typeof llmConfig
 export type ImageConfig = typeof imageConfig
 export type RateLimitConfig = typeof rateLimitConfig
 export type LoggingConfig = typeof loggingConfig

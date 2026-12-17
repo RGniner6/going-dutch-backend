@@ -3,9 +3,9 @@ import cors from "cors"
 import { upload, processImage } from "./middleware/imageUpload"
 import { ReceiptProcessor } from "./services/receiptProcessor"
 import { ReceiptProcessingResponse } from "./types/receipt"
-import { config, serverConfig, llmConfig, isDevelopment } from "./config"
+import { config, serverConfig, isDevelopment } from "./config"
 
-const app: Application = express()
+export const app: Application = express()
 const port: number = serverConfig.port
 
 // Middleware
@@ -28,7 +28,7 @@ app.use(
         /^https:\/\/.*\.github\.io$/,
       ];
       
-      if (allowedPatterns.some(pattern => pattern.test(origin))) {
+      if (isDevelopment() && allowedPatterns.some(pattern => pattern.test(origin))) {
         return callback(null, true);
       }
       
@@ -40,7 +40,7 @@ app.use(
 app.use(express.json())
 
 // Initialize receipt processor with Google Gemini API key
-const receiptProcessor = new ReceiptProcessor(llmConfig)
+const receiptProcessor = new ReceiptProcessor(config.geminiApiKey)
 
 // Routes
 app.get("/ping", (req: Request, res: Response): void => {
@@ -114,14 +114,13 @@ app.use((error: Error, req: Request, res: Response, _next: any): void => {
 
   res.status(500).json(errorResponse)
 })
-// app.listen(port)
-app.listen(port, (): void => {
+if (require.main === module) app.listen(port, (): void => {
   console.log(`🚀 API server running at http://localhost:${port}`)
   console.log(
     `📄 Receipt processing endpoint: POST http://localhost:${port}/api/receipt/process`,
   )
   console.log(`🌍 Environment: ${config.nodeEnv}`)
-  console.log(`🤖 Provider: ${llmConfig.provider}`)
+  console.log("🤖 Provider: Google Gemini (gemini-3.1-flash-lite)")
   if (isDevelopment()) {
     console.log(`🔧 Development mode enabled`)
   }

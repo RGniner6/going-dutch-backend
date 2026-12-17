@@ -40,9 +40,8 @@ file.
 To run just the API, install dependencies and create `configuration/.env` if
 needed, then run `npm run dev` from this directory.
 
-Gemini is the default provider. OpenAI is optional; set `PROVIDER=openai` and
-`OPEN_AI_API_KEY` in `configuration/.env` to select it. Only the selected
-provider needs a key.
+The backend uses Google Gemini with the `gemini-3.1-flash-lite` model. Set
+`GEMINI_API_KEY` in `configuration/.env` before starting the API.
 
 ## Scripts
 
