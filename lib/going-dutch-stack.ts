@@ -23,6 +23,7 @@ export class GoingDutchStack extends cdk.Stack {
       entry: path.join(__dirname, '../src/lambda.ts'), handler: 'main',
       runtime: lambda.Runtime.NODEJS_22_X, memorySize: 1024,
       timeout: cdk.Duration.seconds(29),
+      reservedConcurrentExecutions: 1,
       environment: { NODE_ENV: 'production', GEMINI_PARAMETER_NAME: parameterName, MAX_FILE_SIZE: '4194304', CORS_ORIGINS: 'https://going-dutch.apps.rahulg.dev' },
       bundling: { nodeModules: ['sharp'], forceDockerBundling: true },
     })
@@ -31,6 +32,9 @@ export class GoingDutchStack extends cdk.Stack {
     const certificate = new acm.Certificate(this, 'ApiCertificate', { domainName: name, validation: acm.CertificateValidation.fromDns(zone) })
     const domain = new apigwv2.DomainName(this, 'ApiDomain', { domainName: name, certificate })
     const api = new apigwv2.HttpApi(this, 'Api', { defaultIntegration: new integrations.HttpLambdaIntegration('LambdaIntegration', fn), defaultDomainMapping: { domainName: domain } })
+    // A shared, best-effort throttle for this API, not a monthly quota.
+    const stage = api.defaultStage?.node.defaultChild as apigwv2.CfnStage
+    stage.defaultRouteSettings = { throttlingBurstLimit: 2, throttlingRateLimit: 0.1 }
     new route53.ARecord(this, 'ApiAlias', { zone, recordName: 'api.going-dutch', target: route53.RecordTarget.fromAlias(new targets.ApiGatewayv2DomainProperties(domain.regionalDomainName, domain.regionalHostedZoneId)) })
     new cdk.CfnOutput(this, 'ApiUrl', { value: `https://${name}` })
     new cdk.CfnOutput(this, 'DefaultApiUrl', { value: api.apiEndpoint })
