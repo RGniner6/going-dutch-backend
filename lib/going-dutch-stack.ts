@@ -23,7 +23,6 @@ export class GoingDutchStack extends cdk.Stack {
       entry: path.join(__dirname, '../src/lambda.ts'), handler: 'main',
       runtime: lambda.Runtime.NODEJS_22_X, memorySize: 1024,
       timeout: cdk.Duration.seconds(29),
-      reservedConcurrentExecutions: 1,
       environment: { NODE_ENV: 'production', GEMINI_PARAMETER_NAME: parameterName, MAX_FILE_SIZE: '4194304', CORS_ORIGINS: 'https://going-dutch.apps.rahulg.dev' },
       bundling: { nodeModules: ['sharp'], forceDockerBundling: true },
     })
